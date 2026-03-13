@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shurri</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after {
+      margin: 0; padding: 0; box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0a0a0a;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --cream: #f5f0e8;
+      --dim: rgba(201, 168, 76, 0.15);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .name-wrap {
+      position: relative;
+      text-align: center;
+    }
+
+    .name {
+      font-size: clamp(6rem, 18vw, 16rem);
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      color: transparent;
+      -webkit-text-stroke: 1px var(--gold);
+      position: relative;
+      line-height: 1;
+      opacity: 0;
+      transform: translateY(40px);
+      animation: rise 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+      user-select: none;
+    }
+
+    .name::before {
+      content: 'SHURRI';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 40%, var(--gold) 70%, #a07830 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 0px transparent;
+      opacity: 0;
+      animation: fillIn 1.2s ease 1.8s forwards;
+    }
+
+    .line-top, .line-bottom {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      transform: scaleX(0);
+      animation: lineGrow 1s ease 1.4s forwards;
+    }
+
+    .line-top { margin-bottom: 1.4rem; }
+    .line-bottom { margin-top: 1.4rem; }
+
+    .tagline {
+      font-size: clamp(0.7rem, 1.5vw, 1rem);
+      letter-spacing: 0.55em;
+      color: var(--gold);
+      opacity: 0;
+      text-transform: uppercase;
+      font-weight: 300;
+      font-style: italic;
+      animation: fadeUp 1s ease 2.4s forwards;
+    }
+
+    /* Glow orb behind text */
+    .glow {
+      position: absolute;
+      width: 60vw;
+      height: 40vh;
+      background: radial-gradient(ellipse, rgba(201,168,76,0.08) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      animation: pulse 4s ease-in-out infinite;
+    }
+
+    @keyframes rise {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fillIn {
+      to { opacity: 1; }
+    }
+    @keyframes lineGrow {
+      to { transform: scaleX(1); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 0.7; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+    }
+
+    /* Cursor trail */
+    .cursor-dot {
+      position: fixed;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--gold-light);
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s;
+      mix-blend-mode: screen;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div class="glow"></div>
+
+<div class="scene">
+  <div class="name-wrap">
+    <div class="line-top"></div>
+    <div class="name">SHURRI</div>
+    <div class="line-bottom"></div>
+    <div class="tagline">est. forever</div>
+  </div>
+</div>
+
+<div class="cursor-dot" id="dot"></div>
+
+<script>
+  // ── Star field ──────────────────────────────────────────────
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function initStars(n = 220) {
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.2 + 0.2,
+      alpha: Math.random(),
+      speed: Math.random() * 0.004 + 0.001,
+      phase: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function drawStars(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      const a = 0.2 + 0.7 * Math.abs(Math.sin(s.phase + t * s.speed));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(201,168,76,${a * 0.6})`;
+      ctx.fill();
+    }
+  }
+
+  function loop(t) {
+    drawStars(t * 0.001);
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  initStars();
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { resize(); initStars(); });
+
+  // ── Cursor dot ───────────────────────────────────────────────
+  const dot = document.getElementById('dot');
+  let mx = -100, my = -100, dx = -100, dy = -100;
+
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+  (function moveDot() {
+    dx += (mx - dx) * 0.15;
+    dy += (my - dy) * 0.15;
+    dot.style.left = dx + 'px';
+    dot.style.top  = dy + 'px';
+    requestAnimationFrame(moveDot);
+  })();
+
+  // ── Parallax name on mouse move ──────────────────────────────
+  const nameEl = document.querySelector('.name');
+  document.addEventListener('mousemove', e => {
+    const rx = (e.clientX / window.innerWidth  - 0.5) * 18;
+    const ry = (e.clientY / window.innerHeight - 0.5) * 10;
+    nameEl.style.transform = `rotateY(${rx}deg) rotateX(${-ry}deg)`;
+  });
+</script>
+</body>
+</html>
